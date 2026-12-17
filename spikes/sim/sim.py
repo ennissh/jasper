@@ -245,6 +245,41 @@ def core_stub(seconds: float) -> None:
     asyncio.run(main())
 
 
+def no_arena() -> None:
+    """Disable onnxruntime's CPU memory arena for every session created after this call."""
+    import onnxruntime as ort
+
+    orig = ort.InferenceSession
+
+    def make(path, sess_options=None, **kw):  # type: ignore[no-untyped-def]
+        so = sess_options or ort.SessionOptions()
+        so.enable_cpu_mem_arena = False
+        return orig(path, sess_options=so, **kw)
+
+    ort.InferenceSession = make  # type: ignore[misc]
+
+
+def voice_combined(seconds: float, arena: bool) -> None:
+    """One process: wake loop + resident Piper sharing one onnxruntime; speaks every 15 s."""
+    if not arena:
+        no_arena()
+    from piper_tts import PiperVoice
+
+    model = load_oww()
+    voice = PiperVoice.load(MODELS / "en_US-lessac-low.onnx")
+    rng = np.random.default_rng(3)
+    end = time.monotonic() + seconds
+    nxt = time.monotonic()
+    next_say = time.monotonic() + 5
+    while time.monotonic() < end:
+        model.predict(rng.normal(0, 150, 1280).astype(np.int16))
+        if time.monotonic() >= next_say:
+            list(voice.synthesize("Wings of Fire book three. Is this what you want to play?"))
+            next_say += 15
+        nxt += 0.08
+        time.sleep(max(0.0, nxt - time.monotonic()))
+
+
 def piper_resident(seconds: float) -> None:
     from piper_tts import PiperVoice
 
@@ -263,14 +298,18 @@ def cgroup_mem() -> int:
 
 def s5_total(piper_mode: str, seconds: float = 90) -> None:
     sock = "/tmp/mpv.sock"
+    combined = piper_mode.startswith("combined")
     procs: dict[str, subprocess.Popen[bytes]] = {
         "mpv": subprocess.Popen(
             ["mpv", "--no-video", "--ao=null", "--no-terminal", f"--input-ipc-server={sock}",
              "--cache=yes", "--cache-secs=60", "--demuxer-readahead-secs=60",
              "av://lavfi:sine=frequency=440:sample_rate=44100:duration=3600"]),
-        "wake": subprocess.Popen([PY, SELF, "wake-realtime", str(seconds + 10)]),
         "core": subprocess.Popen([PY, SELF, "core", str(seconds + 10)]),
     }
+    if combined:
+        procs["voice"] = subprocess.Popen([PY, SELF, "voice-combined", str(seconds + 10), piper_mode])
+    else:
+        procs["wake"] = subprocess.Popen([PY, SELF, "wake-realtime", str(seconds + 10)])
     if piper_mode == "resident":
         procs["piper"] = subprocess.Popen([PY, SELF, "piper-resident", str(seconds + 10)])
     time.sleep(10)  # let everything load
@@ -281,7 +320,7 @@ def s5_total(piper_mode: str, seconds: float = 90) -> None:
         samples.append({"t": round(seconds - (end - time.monotonic())), "cgroup_kb": cgroup_mem(),
                         "rss_total_kb": sum(v.get("VmRSS", 0) for v in snap.values()),
                         "pss_total_kb": sum(v.get("Pss", 0) for v in snap.values()), "procs": snap})
-        time.sleep(3)
+        time.sleep(1)
     dead = [n for n, p in procs.items() if p.poll() is not None]
     for p in procs.values():
         p.terminate()
@@ -302,7 +341,9 @@ def main() -> None:
     cmd = sys.argv[1]
     if cmd == "all":
         OUT.mkdir(exist_ok=True)
-        for step in ("s4", "gen-clips", "s3", "s5-percall", "s5-resident"):
+        steps = sys.argv[2].split(",") if len(sys.argv) > 2 else [
+            "s4", "gen-clips", "s3", "s5-percall", "s5-resident", "s5-combined-arena", "s5-combined-noarena"]
+        for step in steps:
             print(f"== {step}", flush=True)
             subprocess.run([PY, SELF, step], check=True)
     elif cmd == "s4":
@@ -315,6 +356,12 @@ def main() -> None:
         s5_total("per-call")
     elif cmd == "s5-resident":
         s5_total("resident")
+    elif cmd == "s5-combined-arena":
+        s5_total("combined-arena")
+    elif cmd == "s5-combined-noarena":
+        s5_total("combined-noarena")
+    elif cmd == "voice-combined":
+        voice_combined(float(sys.argv[2]), arena=sys.argv[3] == "combined-arena")
     elif cmd == "wake-realtime":
         wake_realtime(float(sys.argv[2]))
     elif cmd == "core":

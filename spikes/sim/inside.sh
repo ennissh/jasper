@@ -18,4 +18,4 @@ done
 sha256sum ./*.onnx | tee /out/model-sha256.txt
 ls -l /models
 echo "cgroup memory.max: $(cat /sys/fs/cgroup/memory.max)"
-/venv/bin/python /sim/sim.py all
+/venv/bin/python /sim/sim.py all "${SIM_STEPS:-s4,gen-clips,s3,s5-percall,s5-resident,s5-combined-arena,s5-combined-noarena}"
