@@ -18,12 +18,12 @@ python3 -m venv --system-site-packages /opt/jasper/venv
 /opt/jasper/venv/bin/pip install -q --upgrade pip
 /opt/jasper/venv/bin/pip install -q --only-binary=:all: \
   numpy onnxruntime piper-tts rapidfuzz pydantic ruamel.yaml mutagen feedparser \
-  webrtcvad-wheels gpiozero
+  webrtcvad-wheels gpiozero tqdm requests
 /opt/jasper/venv/bin/pip install -q --no-deps --only-binary=:all: openwakeword==0.6.0
 
 step "import check"
 /opt/jasper/venv/bin/python - <<'PY'
-import onnxruntime, numpy, piper, rapidfuzz, pydantic, webrtcvad, gpiozero, lgpio
+import onnxruntime, numpy, piper_tts, rapidfuzz, pydantic, webrtcvad, gpiozero, lgpio
 from openwakeword.model import Model  # onnx path only; tflite/sklearn not installed
 print("imports ok; onnxruntime", onnxruntime.__version__, "providers", onnxruntime.get_available_providers())
 PY
