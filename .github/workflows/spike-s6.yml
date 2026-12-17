@@ -1,0 +1,41 @@
+# Phase 0 spike S6: can GitHub-hosted runners run an install in arm64 Debian Trixie
+# with systemd? Compares QEMU emulation against GitHub's native arm64 runner.
+# GitHub-hosted runners only; this never touches the self-hosted bench runner.
+name: spike-s6
+on:
+  push:
+    paths: ["spikes/s6/**", ".github/workflows/spike-s6.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: qemu-on-x86
+            runner: ubuntu-24.04
+            qemu: true
+          - name: native-arm64
+            runner: ubuntu-24.04-arm
+            qemu: false
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.qemu
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Install smoke test
+        run: |
+          start=$(date +%s)
+          spikes/s6/run.sh linux/arm64 2>&1 | tee s6.log
+          echo "TOTAL_SECONDS=$(( $(date +%s) - start ))" | tee -a s6.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s6-${{ matrix.name }}
+          path: s6.log
