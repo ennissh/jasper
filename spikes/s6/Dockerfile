@@ -2,13 +2,17 @@
 FROM debian:trixie
 ENV DEBIAN_FRONTEND=noninteractive
 # Add the Raspberry Pi OS archive so package availability matches a real unit
-# (python3-lgpio and other Pi packages are not in plain Debian). The key is fetched over
-# HTTPS for this spike; M10 pins its fingerprint.
+# (python3-lgpio and other Pi packages are not in plain Debian). The bare raspberrypi.gpg.key
+# has SHA-1 bindings that Trixie's sqv rejects, so use the raspberrypi-archive-keyring package
+# as real Pi OS does. Fetched over HTTPS for this spike; M10 pins its SHA256.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends systemd systemd-sysv dbus ca-certificates curl gnupg \
- && curl -fsSL https://archive.raspberrypi.com/debian/raspberrypi.gpg.key \
-    | gpg --dearmor -o /usr/share/keyrings/raspberrypi.gpg \
- && gpg --show-keys --with-fingerprint /usr/share/keyrings/raspberrypi.gpg \
+ && apt-get install -y --no-install-recommends systemd systemd-sysv dbus ca-certificates curl \
+ && pool=https://archive.raspberrypi.com/debian/pool/main/r/raspberrypi-archive-keyring/ \
+ && deb=$(curl -fsSL "$pool" | grep -o 'raspberrypi-archive-keyring_[^"]*_all\.deb' | sort -uV | tail -1) \
+ && echo "keyring package: $deb" && curl -fsSLo /tmp/keyring.deb "$pool$deb" \
+ && dpkg-deb -x /tmp/keyring.deb /tmp/keyring && find /tmp/keyring -type f \
+ && key=$(find /tmp/keyring/usr/share/keyrings -name 'raspberrypi-archive-keyring.*' | head -1) \
+ && cp "$key" /usr/share/keyrings/raspberrypi.gpg && sha256sum /tmp/keyring.deb \
  && echo "deb [signed-by=/usr/share/keyrings/raspberrypi.gpg] http://archive.raspberrypi.com/debian trixie main" \
     > /etc/apt/sources.list.d/raspi.list \
  && rm -rf /var/lib/apt/lists/* \
