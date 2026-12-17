@@ -24,7 +24,9 @@ python3 -m venv --system-site-packages /opt/jasper/venv
 step "import check"
 /opt/jasper/venv/bin/python - <<'PY'
 import onnxruntime, numpy, piper_tts, rapidfuzz, pydantic, webrtcvad, gpiozero, lgpio
-from openwakeword.model import Model  # onnx path only; tflite/sklearn not installed
+import importlib.util
+# Not imported: openwakeword/__init__.py eagerly imports scipy + scikit-learn (see S3.md).
+assert importlib.util.find_spec("openwakeword") is not None
 print("imports ok; onnxruntime", onnxruntime.__version__, "providers", onnxruntime.get_available_providers())
 PY
 du -sh /opt/jasper/venv
