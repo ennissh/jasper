@@ -30,6 +30,7 @@ jobs:
         with:
           platforms: arm64
       - name: Install smoke test
+        shell: bash  # -eo pipefail, so a failure inside the tee pipeline fails the job
         run: |
           start=$(date +%s)
           spikes/s6/run.sh linux/arm64 2>&1 | tee s6.log
