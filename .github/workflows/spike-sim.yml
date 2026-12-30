@@ -1,0 +1,25 @@
+# Phase 0 simulation of S3/S4/S5 in a 512 MB arm64 Trixie container. GitHub-hosted only.
+name: spike-sim
+on:
+  push:
+    paths: ["spikes/sim/**", ".github/workflows/spike-sim.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulate S3/S4/S5
+        shell: bash
+        run: spikes/sim/run.sh 2>&1 | tee sim.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-sim
+          path: |
+            sim.log
+            spikes/sim/out/*.json
+            spikes/sim/out/*.txt
