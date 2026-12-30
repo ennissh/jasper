@@ -251,7 +251,7 @@ sudo jasper hwtest            # hardware self-test
 | Symptom | Likely cause / fix |
 |---|---|
 | No sound card in `aplay -l` | Overlay missing. Check that `/boot/firmware/config.txt` has `dtoverlay=googlevoicehat-soundcard`, then reboot. |
-| Grille holes printed closed (bodies printed before the diamond grille) | Drill each hole by hand from the outside with a 2.5 mm (7/64″) bit in a pin vise, or at the slowest drill speed, so the PLA doesn't melt. Ream the LED hole with 5 mm. Or reprint the body. |
+| Grille holes printed closed, or the speaker needs force to seat (bodies printed before the diamond grille; blobs on the inside face push the speaker away from the wall) | Drill each hole by hand from the outside with a 2.5 mm (7/64″) bit in a pin vise, or at the slowest drill speed, so the PLA doesn't melt. Ream the LED hole with 5 mm. Or reprint the body. |
 | Pi won't sit on its standoffs (connectors hit the back wall; bodies printed before `pi_off`) | Reprint the body, or file a shallow relief (≤ 1 mm) into the inside of the back wall where the micro-USB and HDMI connectors touch. |
 | Crackle or clicks | Long or loose I2S wires; a power supply under 2.5 A; bad ground. |
 | One mic silent | L/R pin not tied (one to GND, one to 3.3 V) or a shared `SD` line not connected. |
