@@ -26,6 +26,10 @@ spk_hole_d   = 3.2;    // grille diamond, tip to tip (same open area as a 2.6 mm
 led_d        = 5.1;    // 5 mm LED (teardrop in the front wall so its top self-supports)
 screw_pilot  = 2.5;    // M3 self-tapping into PLA (use 4.0 for M3 heat-set inserts)
 pi_pilot     = 2.2;    // M2.5 self-tapping into PLA standoffs
+pi_off       = [2.0, 2.0]; // Pi shift [x: right, away from the back-left lid post;
+                           //           y: forward, away from the back wall]. The micro-USB/HDMI
+                           // connectors overhang the board edge, so 0 jams them into the wall.
+pwr_open     = [13, 9];    // power-cable opening (w, h); room for the plug's overmold
 
 /* ------------------------------ shape ------------------------------- */
 W  = 130;     // width
@@ -64,8 +68,8 @@ spk_c   = [W/2, 28];          // speaker centre (x, z) on the front wall
 led_pos = [W - 18, 28];       // LED (x, z) on the front wall
 
 // Pi Zero 2 W: rotated 180 deg so its port edge faces the back wall
-pi_x0     = 12;               // x of the board's right end after rotation
-pi_yback  = D - wall - 1.0;   // y of the port edge
+pi_x0     = 12 + pi_off[0];              // x of the board's right end after rotation
+pi_yback  = D - wall - 1.0 - pi_off[1];  // y of the port edge
 pi_stand  = 4.0;
 pi_pcb    = 1.4;
 function pi_pt(lx, ly) = [pi_x0 + 65 - lx, pi_yback - ly];
@@ -163,7 +167,8 @@ module body() {
     wall_hole(led_pos[0], led_pos[1], wall + 2) teardrop2d(led_d);
     // micro-USB power through the back wall
     let(p = pi_pt(pwr_lx, 0))
-      translate([p[0] - 6, D - wall - 1, floor_t + pi_stand + pi_pcb + 1.3 - 4]) cube([12, wall + 2, 8]);
+      translate([p[0] - pwr_open[0] / 2, D - wall - 1, floor_t + pi_stand + pi_pcb + 1.3 - pwr_open[1] / 2])
+        cube([pwr_open[0], wall + 2, pwr_open[1]]);
     // back vents
     for (i = [0:5]) translate([52 + i * 9, D - wall - 1, 30]) cube([3, wall + 2, 22]);
     // floor vents under the Pi
