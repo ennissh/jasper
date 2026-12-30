@@ -19,9 +19,10 @@ part = "assembly";
 btn_hole     = 24.0;   // 24 mm arcade button panel hole (print fit_test first)
 btn_nut_d    = 30.0;   // clearance for the button's nut / snap body
 btn_depth    = 34.0;   // body + microswitch depth below the panel
-spk_d        = 40.0;   // speaker frame diameter
-spk_flange   = 3.0;    // speaker flange thickness (slot depth)
-spk_grille_r = 16.0;   // grille hole field radius (cone area)
+spk_d        = 40.0;   // speaker frame (rim) outer diameter: MEASURE with calipers
+spk_flange   = 3.0;    // speaker rim/flange thickness (slot depth)
+spk_depth    = 18.0;   // front of rim to back of magnet (clearance check + preview only)
+spk_grille_r = 0.4 * spk_d;   // grille hole field radius (cone area)
 spk_hole_d   = 3.2;    // grille diamond, tip to tip (same open area as a 2.6 mm round hole)
 led_d        = 5.1;    // 5 mm LED (teardrop in the front wall so its top self-supports)
 screw_pilot  = 2.5;    // M3 self-tapping into PLA (use 4.0 for M3 heat-set inserts)
@@ -140,7 +141,7 @@ module body() {
       for (h = pi_holes) let(p = pi_pt(h[0], h[1]))
         translate([p[0], p[1], 0]) cylinder(d = 5.5, h = floor_t + pi_stand);
       // speaker: retaining ribs behind the flange + support ledge
-      for (sx = [-1, 1]) translate([spk_c[0] + sx * 19.75 - 1.75, wall + spk_flange + 0.3, 0])
+      for (sx = [-1, 1]) translate([spk_c[0] + sx * (spk_d/2 - 0.25) - 1.75, wall + spk_flange + 0.3, 0])
         cube([3.5, 2.0, spk_c[1] + spk_d/2 - 6]);
       translate([spk_c[0] - 10, wall, 0]) cube([20, spk_flange + 2.3, spk_c[1] - spk_d/2]);
       // side guides so the speaker drops in centred
@@ -160,7 +161,7 @@ module body() {
     for (h = pi_holes) let(p = pi_pt(h[0], h[1]))
       translate([p[0], p[1], floor_t + pi_stand - 5.5]) cylinder(d = pi_pilot, h = 6);
     // speaker grille (hex field of self-supporting diamond holes)
-    for (i = [-4:4], j = [-4:4]) let(gx = i * 4.2 + (j % 2) * 2.1, gz = j * 3.64)
+    for (i = [-6:6], j = [-6:6]) let(gx = i * 4.2 + (j % 2) * 2.1, gz = j * 3.64)
       if (sqrt(gx*gx + gz*gz) <= spk_grille_r)
         wall_hole(spk_c[0] + gx, spk_c[1] + gz, wall + 2) diamond2d(spk_hole_d);
     // status LED (teardrop, point up)
@@ -239,7 +240,7 @@ module assembly() {
   color("Gainsboro", 0.95) translate([0, 0, 25]) top_plate_world();
   // reference parts
   color("Green") translate([pi_x0, pi_yback - 30, floor_t + pi_stand]) cube([65, 30, pi_pcb]);
-  color("DimGray") translate([spk_c[0], wall + 0.2, spk_c[1]]) rotate([-90, 0, 0]) cylinder(d = spk_d, h = 18);
+  color("DimGray") translate([spk_c[0], wall + 0.2, spk_c[1]]) rotate([-90, 0, 0]) cylinder(d = spk_d, h = spk_depth);
   color("Purple") translate([amp_box[0], amp_box[1], floor_t + 1]) cube([19.4, 17.8, 1.6]);
   for (b = buttons) color("Gold") on_plate(b[0], b[1] + 0, 25 - btn_depth) cylinder(d = 23, h = btn_depth);
 }
