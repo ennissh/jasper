@@ -19,12 +19,18 @@ part = "assembly";
 btn_hole     = 24.0;   // 24 mm arcade button panel hole (print fit_test first)
 btn_nut_d    = 30.0;   // clearance for the button's nut / snap body
 btn_depth    = 34.0;   // body + microswitch depth below the panel
-spk_d        = 40.0;   // speaker frame diameter
-spk_flange   = 3.0;    // speaker flange thickness (slot depth)
-spk_grille_r = 16.0;   // grille hole field radius (cone area)
-led_d        = 5.1;    // 5 mm LED
+spk_d        = 40.0;   // speaker frame (rim) outer diameter: MEASURE with calipers
+spk_flange   = 3.0;    // speaker rim/flange thickness (slot depth)
+spk_depth    = 18.0;   // front of rim to back of magnet (clearance check + preview only)
+spk_grille_r = 0.4 * spk_d;   // grille hole field radius (cone area)
+spk_hole_d   = 3.2;    // grille diamond, tip to tip (same open area as a 2.6 mm round hole)
+led_d        = 5.1;    // 5 mm LED (teardrop in the front wall so its top self-supports)
 screw_pilot  = 2.5;    // M3 self-tapping into PLA (use 4.0 for M3 heat-set inserts)
 pi_pilot     = 2.2;    // M2.5 self-tapping into PLA standoffs
+pi_off       = [2.0, 2.0]; // Pi shift [x: right, away from the back-left lid post;
+                           //           y: forward, away from the back wall]. The micro-USB/HDMI
+                           // connectors overhang the board edge, so 0 jams them into the wall.
+pwr_open     = [13, 9];    // power-cable opening (w, h); room for the plug's overmold
 
 /* ------------------------------ shape ------------------------------- */
 W  = 130;     // width
@@ -63,8 +69,8 @@ spk_c   = [W/2, 28];          // speaker centre (x, z) on the front wall
 led_pos = [W - 18, 28];       // LED (x, z) on the front wall
 
 // Pi Zero 2 W: rotated 180 deg so its port edge faces the back wall
-pi_x0     = 12;               // x of the board's right end after rotation
-pi_yback  = D - wall - 1.0;   // y of the port edge
+pi_x0     = 12 + pi_off[0];              // x of the board's right end after rotation
+pi_yback  = D - wall - 1.0 - pi_off[1];  // y of the port edge
 pi_stand  = 4.0;
 pi_pcb    = 1.4;
 function pi_pt(lx, ly) = [pi_x0 + 65 - lx, pi_yback - ly];
@@ -76,6 +82,15 @@ amp_box   = [98, 24, 22, 21]; // x, y, w, d inner cradle for the MAX98357A break
 $fn = 64;
 
 /* ---------------------------- helpers ------------------------------- */
+// Holes through the vertical front wall are printed lying on their side, so their tops are
+// overhangs. Shapes whose upper edges are at 45 deg print open with no supports or drilling.
+// 2D shapes for use under rotate([-90, 0, 0]), which maps 2D -y to world +z (up).
+module diamond2d(d) { rotate(45) square(d / sqrt(2), center = true); }
+module teardrop2d(d) { hull() { circle(d = d); translate([0, -d / 2 * sqrt(2)]) circle(d = 0.01); } }
+module wall_hole(x, z, h) {
+  translate([x, -1, z]) rotate([-90, 0, 0]) linear_extrude(height = h) children();
+}
+
 module rrect(x0, y0, x1, y1, r) {
   translate([x0 + r, y0 + r]) offset(r = r) square([x1 - x0 - 2*r, y1 - y0 - 2*r]);
 }
@@ -126,7 +141,7 @@ module body() {
       for (h = pi_holes) let(p = pi_pt(h[0], h[1]))
         translate([p[0], p[1], 0]) cylinder(d = 5.5, h = floor_t + pi_stand);
       // speaker: retaining ribs behind the flange + support ledge
-      for (sx = [-1, 1]) translate([spk_c[0] + sx * 19.75 - 1.75, wall + spk_flange + 0.3, 0])
+      for (sx = [-1, 1]) translate([spk_c[0] + sx * (spk_d/2 - 0.25) - 1.75, wall + spk_flange + 0.3, 0])
         cube([3.5, 2.0, spk_c[1] + spk_d/2 - 6]);
       translate([spk_c[0] - 10, wall, 0]) cube([20, spk_flange + 2.3, spk_c[1] - spk_d/2]);
       // side guides so the speaker drops in centred
@@ -145,15 +160,16 @@ module body() {
     // Pi standoff pilots
     for (h = pi_holes) let(p = pi_pt(h[0], h[1]))
       translate([p[0], p[1], floor_t + pi_stand - 5.5]) cylinder(d = pi_pilot, h = 6);
-    // speaker grille (hex field of 2.6 mm holes)
-    for (i = [-4:4], j = [-4:4]) let(gx = i * 4.2 + (j % 2) * 2.1, gz = j * 3.64)
+    // speaker grille (hex field of self-supporting diamond holes)
+    for (i = [-6:6], j = [-6:6]) let(gx = i * 4.2 + (j % 2) * 2.1, gz = j * 3.64)
       if (sqrt(gx*gx + gz*gz) <= spk_grille_r)
-        translate([spk_c[0] + gx, -1, spk_c[1] + gz]) rotate([-90, 0, 0]) cylinder(d = 2.6, h = wall + 2, $fn = 20);
-    // status LED
-    translate([led_pos[0], -1, led_pos[1]]) rotate([-90, 0, 0]) cylinder(d = led_d, h = wall + 2);
+        wall_hole(spk_c[0] + gx, spk_c[1] + gz, wall + 2) diamond2d(spk_hole_d);
+    // status LED (teardrop, point up)
+    wall_hole(led_pos[0], led_pos[1], wall + 2) teardrop2d(led_d);
     // micro-USB power through the back wall
     let(p = pi_pt(pwr_lx, 0))
-      translate([p[0] - 6, D - wall - 1, floor_t + pi_stand + pi_pcb + 1.3 - 4]) cube([12, wall + 2, 8]);
+      translate([p[0] - pwr_open[0] / 2, D - wall - 1, floor_t + pi_stand + pi_pcb + 1.3 - pwr_open[1] / 2])
+        cube([pwr_open[0], wall + 2, pwr_open[1]]);
     // back vents
     for (i = [0:5]) translate([52 + i * 9, D - wall - 1, 30]) cube([3, wall + 2, 22]);
     // floor vents under the Pi
@@ -224,7 +240,7 @@ module assembly() {
   color("Gainsboro", 0.95) translate([0, 0, 25]) top_plate_world();
   // reference parts
   color("Green") translate([pi_x0, pi_yback - 30, floor_t + pi_stand]) cube([65, 30, pi_pcb]);
-  color("DimGray") translate([spk_c[0], wall + 0.2, spk_c[1]]) rotate([-90, 0, 0]) cylinder(d = spk_d, h = 18);
+  color("DimGray") translate([spk_c[0], wall + 0.2, spk_c[1]]) rotate([-90, 0, 0]) cylinder(d = spk_d, h = spk_depth);
   color("Purple") translate([amp_box[0], amp_box[1], floor_t + 1]) cube([19.4, 17.8, 1.6]);
   for (b = buttons) color("Gold") on_plate(b[0], b[1] + 0, 25 - btn_depth) cylinder(d = 23, h = btn_depth);
 }
