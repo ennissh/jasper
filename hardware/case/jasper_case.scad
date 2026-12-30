@@ -22,7 +22,8 @@ btn_depth    = 34.0;   // body + microswitch depth below the panel
 spk_d        = 40.0;   // speaker frame diameter
 spk_flange   = 3.0;    // speaker flange thickness (slot depth)
 spk_grille_r = 16.0;   // grille hole field radius (cone area)
-led_d        = 5.1;    // 5 mm LED
+spk_hole_d   = 3.2;    // grille diamond, tip to tip (same open area as a 2.6 mm round hole)
+led_d        = 5.1;    // 5 mm LED (teardrop in the front wall so its top self-supports)
 screw_pilot  = 2.5;    // M3 self-tapping into PLA (use 4.0 for M3 heat-set inserts)
 pi_pilot     = 2.2;    // M2.5 self-tapping into PLA standoffs
 
@@ -76,6 +77,15 @@ amp_box   = [98, 24, 22, 21]; // x, y, w, d inner cradle for the MAX98357A break
 $fn = 64;
 
 /* ---------------------------- helpers ------------------------------- */
+// Holes through the vertical front wall are printed lying on their side, so their tops are
+// overhangs. Shapes whose upper edges are at 45 deg print open with no supports or drilling.
+// 2D shapes for use under rotate([-90, 0, 0]), which maps 2D -y to world +z (up).
+module diamond2d(d) { rotate(45) square(d / sqrt(2), center = true); }
+module teardrop2d(d) { hull() { circle(d = d); translate([0, -d / 2 * sqrt(2)]) circle(d = 0.01); } }
+module wall_hole(x, z, h) {
+  translate([x, -1, z]) rotate([-90, 0, 0]) linear_extrude(height = h) children();
+}
+
 module rrect(x0, y0, x1, y1, r) {
   translate([x0 + r, y0 + r]) offset(r = r) square([x1 - x0 - 2*r, y1 - y0 - 2*r]);
 }
@@ -145,12 +155,12 @@ module body() {
     // Pi standoff pilots
     for (h = pi_holes) let(p = pi_pt(h[0], h[1]))
       translate([p[0], p[1], floor_t + pi_stand - 5.5]) cylinder(d = pi_pilot, h = 6);
-    // speaker grille (hex field of 2.6 mm holes)
+    // speaker grille (hex field of self-supporting diamond holes)
     for (i = [-4:4], j = [-4:4]) let(gx = i * 4.2 + (j % 2) * 2.1, gz = j * 3.64)
       if (sqrt(gx*gx + gz*gz) <= spk_grille_r)
-        translate([spk_c[0] + gx, -1, spk_c[1] + gz]) rotate([-90, 0, 0]) cylinder(d = 2.6, h = wall + 2, $fn = 20);
-    // status LED
-    translate([led_pos[0], -1, led_pos[1]]) rotate([-90, 0, 0]) cylinder(d = led_d, h = wall + 2);
+        wall_hole(spk_c[0] + gx, spk_c[1] + gz, wall + 2) diamond2d(spk_hole_d);
+    // status LED (teardrop, point up)
+    wall_hole(led_pos[0], led_pos[1], wall + 2) teardrop2d(led_d);
     // micro-USB power through the back wall
     let(p = pi_pt(pwr_lx, 0))
       translate([p[0] - 6, D - wall - 1, floor_t + pi_stand + pi_pcb + 1.3 - 4]) cube([12, wall + 2, 8]);

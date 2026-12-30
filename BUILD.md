@@ -51,12 +51,13 @@ Files are in [`hardware/case/`](hardware/case/). The source is `jasper_case.scad
 - PLA, nozzle 205 °C, bed 60 °C
 - 0.2 mm layers, 3 walls, 4 top / 4 bottom layers, 20 % gyroid infill
 - **No supports.** Every overhang is ≤ 45° or a short bridge.
+- **Dry the filament** if you see stringing (about 45–50 °C for 4–6 h). Wet PLA strings across the grille holes.
 - No brim on the body. Clean the bed for the top plate: its first layers are the visible face, with engraved icons and the "JASPER" name.
 - Re-export STLs from the SCAD with: `openscad -D 'part="body"' -o jasper_case_body.stl jasper_case.scad` (likewise `top`, `fit_test`).
 
 **What's in the body:**
-- speaker slot with a grille behind the front face
-- LED hole beside the grille
+- speaker slot with a grille behind the front face (diamond holes, so they print open)
+- LED hole beside the grille (teardrop, point up)
 - Pi Zero standoffs at the back, with the micro-USB power port lined up to a back-wall opening
 - an amp cradle at the front right
 - floor and back vents
@@ -250,6 +251,7 @@ sudo jasper hwtest            # hardware self-test
 | Symptom | Likely cause / fix |
 |---|---|
 | No sound card in `aplay -l` | Overlay missing. Check that `/boot/firmware/config.txt` has `dtoverlay=googlevoicehat-soundcard`, then reboot. |
+| Grille holes printed closed (bodies printed before the diamond grille) | Drill each hole by hand from the outside with a 2.5 mm (7/64″) bit in a pin vise, or at the slowest drill speed, so the PLA doesn't melt. Ream the LED hole with 5 mm. Or reprint the body. |
 | Crackle or clicks | Long or loose I2S wires; a power supply under 2.5 A; bad ground. |
 | One mic silent | L/R pin not tied (one to GND, one to 3.3 V) or a shared `SD` line not connected. |
 | Wake word never triggers | Check mic levels in `jasper hwtest`; the sound hole may be blocked by glue; raise `wake.sensitivity`. |
